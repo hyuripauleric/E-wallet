@@ -1326,6 +1326,13 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
   #aSave:disabled { opacity: .6; }
 }
 
+/* account popup on a phone: sits on top of the keyboard and shrinks to fit above it, in step with the keyboard */
+@media (max-width: 699px) {
+  #acctDlg { translate: 0 0; bottom: var(--acb, 0px); transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1), padding-bottom .3s ease; }
+  #acctDlg.kbx { max-height: calc(var(--acv, 100dvh) - env(safe-area-inset-top, 0px) - 12px); padding-bottom: 16px; scroll-padding-bottom: 16px; }
+  #acctDlg.closing { transition: none; }
+}
+
 /* tile names: wrap at spaces only; JS (fitNames) shrinks long single words; .nfit = last-resort mid-word break */
 #dAccts .acct .an > span:last-child, :is(#dCards, #dOther) .acct .an > span:last-child { overflow-wrap: normal; word-break: normal; hyphens: none; min-width: 0; }
 #dAccts .acct .an > span:last-child.nfit, :is(#dCards, #dOther) .acct .an > span:last-child.nfit { overflow-wrap: anywhere; }
@@ -3418,7 +3425,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     acctDlg.addEventListener("animationend", function h(e) { if (e.target !== acctDlg) return; acctDlg.removeEventListener("animationend", h); fin(); });
     setTimeout(fin, 700);
   }
-  acctDlg.addEventListener("close", function () { dlgId = null; histBulk.mode = false; histBulk.pick = {}; histBulk.arm = false; clearTimeout(histBulk.tm); cancelWalletEdit(); renderAcctHist(); });
+  acctDlg.addEventListener("close", function () { acctDlg.classList.remove("kbx"); acctDlg._pre = 0; document.documentElement.style.removeProperty("--acb"); document.documentElement.style.removeProperty("--acv"); dlgId = null; histBulk.mode = false; histBulk.pick = {}; histBulk.arm = false; clearTimeout(histBulk.tm); cancelWalletEdit(); renderAcctHist(); });
   /* stays open unless the person taps ✕ / Cancel: ignore backdrop clicks and Esc */
   acctDlg.addEventListener("cancel", function (e) { e.preventDefault(); });
   $("#acctClose").addEventListener("click", closeAcctDlg);
@@ -7368,10 +7375,16 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       /* the sheet keeps the exact height it had before the keyboard came up: freeze it first, then let the keyboard cover its lower part */
       if (open && !was) {
         Array.prototype.forEach.call(document.querySelectorAll("#acctDlg, #txDlg, #recDlg, #catDlg, #pickDlg, #rcDlg, #expDlg"), function (d) {
-          if (d.open && window.matchMedia("(max-width: 699px)").matches) { d.style.height = d.offsetHeight + "px"; d.classList.add("kbfix"); }
+          if (d.id !== "acctDlg" && d.open && window.matchMedia("(max-width: 699px)").matches) { d.style.height = d.offsetHeight + "px"; d.classList.add("kbfix"); }
         });
       }
       root.style.setProperty("--vvh", h + "px");
+      /* account popup on a phone: its bottom edge sits on top of the keyboard and it is never taller than the space above it */
+      var ad = document.getElementById("acctDlg");
+      if (ad && ad.open && !ad.classList.contains("closing") && window.matchMedia("(max-width: 699px)").matches) {
+        if (open) { root.style.setProperty("--acb", kb + "px"); root.style.setProperty("--acv", h + "px"); ad.classList.add("kbx"); }
+        else if (!preOn) { root.style.removeProperty("--acb"); root.style.removeProperty("--acv"); ad.classList.remove("kbx"); }
+      }
       if (kbFull < 20) root.style.setProperty("--vvh0", h + "px"); /* visible height without the keyboard: sheets size themselves from this, so they never shrink */
       root.style.setProperty("--kb", (open ? kb : 0) + "px");
       if (open) preOn = false;
@@ -7406,11 +7419,14 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       if (sheet && !wasOpen && fieldKbd(t)) {
         try {
           preOn = true;
+          if (d.id === "acctDlg") { root.style.setProperty("--acb", KBEST + "px"); root.style.setProperty("--acv", (window.innerHeight - KBEST) + "px"); d.classList.add("kbx"); d._pre = 2; }
+          else {
           if (!d.classList.contains("kbfix")) { d.style.height = d.offsetHeight + "px"; d.classList.add("kbfix"); d._pre = 1; }
           root.style.setProperty("--kbf", KBEST + "px");
           /* put the field in the middle of the space that will be left above the keyboard: iOS slides the page only to centre a field, so a field that is already centred is not moved */
           var r0 = t.getBoundingClientRect(), hd0 = d.querySelector(".dlghead"), n0 = r0.top - ((hd0 ? hd0.getBoundingClientRect().bottom : 0) + 12);
           if (n0 > 4) glide(d, d.scrollTop + n0, 480);
+          }
         } catch (x) {}
       }
       setTimeout(function () {
@@ -7418,6 +7434,13 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
           if (!sheet) { t.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
           var v = window.visualViewport, kf = window.innerHeight - (v ? v.height : window.innerHeight);
           if (kf > 150 && kf < 600 && Math.abs(kf - KBEST) > 2) { KBEST = kf; try { localStorage.setItem("wallet-kbh", String(Math.round(kf))); } catch (x) {} }
+          if (d.id === "acctDlg") {
+            var hdA = d.querySelector(".dlghead"), rA = t.getBoundingClientRect(), vA = window.visualViewport;
+            var topA = (hdA ? hdA.getBoundingClientRect().bottom : 0) + 10, botA = d.getBoundingClientRect().bottom - 18;
+            if (rA.bottom > botA) d.scrollTo({ top: d.scrollTop + (rA.bottom - botA), behavior: "smooth" });
+            else if (rA.top < topA) d.scrollTo({ top: Math.max(0, d.scrollTop - (topA - rA.top)), behavior: "smooth" });
+            return;
+          }
           /* a small correction only: the big move already happened */
           var kbTop = v ? v.offsetTop + v.height : window.innerHeight, hd = d.querySelector(".dlghead"), r = t.getBoundingClientRect();
           var need = r.bottom + 20 - kbTop, over = hd ? hd.getBoundingClientRect().bottom + 8 - r.top : 0;
@@ -7443,6 +7466,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         if (a && a.closest && a.closest("dialog") && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
         if (root.classList.contains("kbopen") || !preOn) return;
         preOn = false; root.style.setProperty("--kbf", "0px");
+        var adU = document.getElementById("acctDlg"); if (adU && adU._pre === 2) { adU._pre = 0; adU.classList.remove("kbx"); root.style.removeProperty("--acb"); root.style.removeProperty("--acv"); }
         Array.prototype.forEach.call(document.querySelectorAll(".kbfix"), function (d) { if (d._pre) { d._pre = 0; d.style.height = ""; d.classList.remove("kbfix"); } });
       }, 450);
     });
