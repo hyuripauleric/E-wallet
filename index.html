@@ -1329,7 +1329,7 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
 /* account popup on a phone: sits on top of the keyboard and shrinks to fit above it, in step with the keyboard */
 @media (max-width: 699px) {
   #acctDlg { translate: 0 0; bottom: var(--acb, 0px); transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1), padding-bottom .3s ease; }
-  #acctDlg.kbx { max-height: calc(var(--acv, 100dvh) - env(safe-area-inset-top, 0px) - 12px); padding-bottom: 16px; scroll-padding-bottom: 16px; }
+  #acctDlg.kbx { bottom: calc(var(--acb, 0px) - 120px); max-height: calc(var(--acv, 100dvh) + 120px - env(safe-area-inset-top, 0px) - 12px); padding-bottom: 136px; scroll-padding-bottom: 136px; transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1); }
   #acctDlg.closing { transition: none; }
 }
 
@@ -7381,7 +7381,8 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       root.style.setProperty("--vvh", h + "px");
       /* account popup on a phone: its bottom edge sits on top of the keyboard and it is never taller than the space above it */
       var ad = document.getElementById("acctDlg");
-      if (ad && ad.open && !ad.classList.contains("closing") && window.matchMedia("(max-width: 699px)").matches) {
+      if (ad && !open) ad._kbOff = false;
+      if (ad && ad.open && !ad._kbOff && !ad.classList.contains("closing") && window.matchMedia("(max-width: 699px)").matches) {
         if (open) { root.style.setProperty("--acb", kb + "px"); root.style.setProperty("--acv", h + "px"); ad.classList.add("kbx"); }
         else if (!preOn) { root.style.removeProperty("--acb"); root.style.removeProperty("--acv"); ad.classList.remove("kbx"); }
       }
@@ -7415,6 +7416,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     document.addEventListener("focusin", function (e) {
       var t = e.target; if (!t || !t.closest || !t.closest("dialog") || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       var d = t.closest("dialog"), sheet = /^(acctDlg|txDlg|recDlg|catDlg|pickDlg|rcDlg|expDlg)$/.test(d.id) && window.matchMedia("(max-width: 699px)").matches;
+      if (d.id === "acctDlg" && d._kbOff) { d._kbOff = false; set(); }
       var wasOpen = root.classList.contains("kbopen");
       if (sheet && !wasOpen && fieldKbd(t)) {
         try {
@@ -7436,7 +7438,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
           if (kf > 150 && kf < 600 && Math.abs(kf - KBEST) > 2) { KBEST = kf; try { localStorage.setItem("wallet-kbh", String(Math.round(kf))); } catch (x) {} }
           if (d.id === "acctDlg") {
             var hdA = d.querySelector(".dlghead"), rA = t.getBoundingClientRect(), vA = window.visualViewport;
-            var topA = (hdA ? hdA.getBoundingClientRect().bottom : 0) + 10, botA = d.getBoundingClientRect().bottom - 18;
+            var topA = (hdA ? hdA.getBoundingClientRect().bottom : 0) + 10, botA = d.getBoundingClientRect().bottom - 176;
             if (rA.bottom > botA) d.scrollTo({ top: d.scrollTop + (rA.bottom - botA), behavior: "smooth" });
             else if (rA.top < topA) d.scrollTo({ top: Math.max(0, d.scrollTop - (topA - rA.top)), behavior: "smooth" });
             return;
@@ -7456,8 +7458,9 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       setTimeout(function () {
         var a = document.activeElement;
         if (d.classList.contains("closing") || (a && d.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && fieldKbd(a))) return;
+        d._kbOff = true; d.classList.remove("kbx"); root.style.removeProperty("--acb"); root.style.removeProperty("--acv");
         if (d.scrollTop > 1) toTop(d);
-      }, 140);
+      }, 70);
     });
     /* tapped away without a keyboard coming up (hardware keyboard, picker): undo the early preparation */
     document.addEventListener("focusout", function () {
