@@ -1326,11 +1326,9 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
   #aSave:disabled { opacity: .6; }
 }
 
-/* account popup on a phone: sits on top of the keyboard and shrinks to fit above it, in step with the keyboard */
+/* account popup on a phone: behaves like the other sheets. Its height never changes when the keyboard opens; the keyboard just covers its lower part and the popup gets extra scroll room (keyboard + the keyboard's tool bar) so every field and the transaction history can still be scrolled into view */
 @media (max-width: 699px) {
-  #acctDlg { translate: 0 0; bottom: var(--acb, 0px); box-shadow: inset 0 1px 0 var(--edge), 0 -10px 30px -14px rgba(0, 0, 0, 0.55), 0 0 0 0 color-mix(in srgb, var(--surface) 98%, #fff); transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1), padding-bottom .3s ease, box-shadow .3s cubic-bezier(.32, .72, 0, 1); }
-  #acctDlg.kbx { bottom: calc(var(--acb, 0px) - 120px); max-height: calc(var(--acv, 100dvh) + 120px - env(safe-area-inset-top, 0px) - 12px); padding-bottom: 136px; scroll-padding-bottom: 136px; box-shadow: inset 0 1px 0 var(--edge), 0 -10px 30px -14px rgba(0, 0, 0, 0.55), 0 500px 0 0 color-mix(in srgb, var(--surface) 98%, #fff); transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1), box-shadow .3s cubic-bezier(.32, .72, 0, 1); }
-  #acctDlg.closing { transition: none; }
+  #acctDlg.kbfix { padding-bottom: calc(80px + var(--kbf, var(--kb, 0px))); scroll-padding-bottom: calc(80px + var(--kbf, var(--kb, 0px))); }
 }
 
 /* tile names: wrap at spaces only; JS (fitNames) shrinks long single words; .nfit = last-resort mid-word break */
@@ -7375,17 +7373,10 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       /* the sheet keeps the exact height it had before the keyboard came up: freeze it first, then let the keyboard cover its lower part */
       if (open && !was) {
         Array.prototype.forEach.call(document.querySelectorAll("#acctDlg, #txDlg, #recDlg, #catDlg, #pickDlg, #rcDlg, #expDlg"), function (d) {
-          if (d.id !== "acctDlg" && d.open && window.matchMedia("(max-width: 699px)").matches) { d.style.height = d.offsetHeight + "px"; d.classList.add("kbfix"); }
+          if (d.open && window.matchMedia("(max-width: 699px)").matches) { d.style.height = d.offsetHeight + "px"; d.classList.add("kbfix"); }
         });
       }
       root.style.setProperty("--vvh", h + "px");
-      /* account popup on a phone: its bottom edge sits on top of the keyboard and it is never taller than the space above it */
-      var ad = document.getElementById("acctDlg");
-      if (ad && !open) ad._kbOff = false;
-      if (ad && ad.open && !ad._kbOff && !ad.classList.contains("closing") && window.matchMedia("(max-width: 699px)").matches) {
-        if (open) { root.style.setProperty("--acb", kb + "px"); root.style.setProperty("--acv", h + "px"); ad.classList.add("kbx"); }
-        else if (!preOn) { root.style.removeProperty("--acb"); root.style.removeProperty("--acv"); ad.classList.remove("kbx"); }
-      }
       if (kbFull < 20) root.style.setProperty("--vvh0", h + "px"); /* visible height without the keyboard: sheets size themselves from this, so they never shrink */
       root.style.setProperty("--kb", (open ? kb : 0) + "px");
       if (open) preOn = false;
@@ -7416,13 +7407,11 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     document.addEventListener("focusin", function (e) {
       var t = e.target; if (!t || !t.closest || !t.closest("dialog") || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       var d = t.closest("dialog"), sheet = /^(acctDlg|txDlg|recDlg|catDlg|pickDlg|rcDlg|expDlg)$/.test(d.id) && window.matchMedia("(max-width: 699px)").matches;
-      if (d.id === "acctDlg" && d._kbOff) { d._kbOff = false; set(); }
       var wasOpen = root.classList.contains("kbopen");
       if (sheet && !wasOpen && fieldKbd(t)) {
         try {
           preOn = true;
-          if (d.id === "acctDlg") { root.style.setProperty("--acb", KBEST + "px"); root.style.setProperty("--acv", (window.innerHeight - KBEST) + "px"); d.classList.add("kbx"); d._pre = 2; }
-          else {
+          {
           if (!d.classList.contains("kbfix")) { d.style.height = d.offsetHeight + "px"; d.classList.add("kbfix"); d._pre = 1; }
           root.style.setProperty("--kbf", KBEST + "px");
           /* put the field in the middle of the space that will be left above the keyboard: iOS slides the page only to centre a field, so a field that is already centred is not moved */
@@ -7436,31 +7425,13 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
           if (!sheet) { t.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
           var v = window.visualViewport, kf = window.innerHeight - (v ? v.height : window.innerHeight);
           if (kf > 150 && kf < 600 && Math.abs(kf - KBEST) > 2) { KBEST = kf; try { localStorage.setItem("wallet-kbh", String(Math.round(kf))); } catch (x) {} }
-          if (d.id === "acctDlg") {
-            var hdA = d.querySelector(".dlghead"), rA = t.getBoundingClientRect(), vA = window.visualViewport;
-            var topA = (hdA ? hdA.getBoundingClientRect().bottom : 0) + 10, botA = d.getBoundingClientRect().bottom - 176;
-            if (rA.bottom > botA) d.scrollTo({ top: d.scrollTop + (rA.bottom - botA), behavior: "smooth" });
-            else if (rA.top < topA) d.scrollTo({ top: Math.max(0, d.scrollTop - (topA - rA.top)), behavior: "smooth" });
-            return;
-          }
           /* a small correction only: the big move already happened */
-          var kbTop = v ? v.offsetTop + v.height : window.innerHeight, hd = d.querySelector(".dlghead"), r = t.getBoundingClientRect();
+          var kbTop = (v ? v.offsetTop + v.height : window.innerHeight) - 56, hd = d.querySelector(".dlghead"), r = t.getBoundingClientRect();
           var need = r.bottom + 20 - kbTop, over = hd ? hd.getBoundingClientRect().bottom + 8 - r.top : 0;
           if (need > 12) glide(d, d.scrollTop + need, 650);
           else if (over > 12) glide(d, d.scrollTop - over, 650);
         } catch (x) {}
       }, wasOpen ? 0 : 340);
-    });
-    /* leaving a field while the keyboard is up (done, tapping elsewhere): the account popup glides back to its default view, header on top */
-    document.addEventListener("focusout", function (e) {
-      var d = e.target && e.target.closest ? e.target.closest("#acctDlg") : null;
-      if (!d || !d.open || d.classList.contains("closing") || !window.matchMedia("(max-width: 699px)").matches) return;
-      setTimeout(function () {
-        var a = document.activeElement;
-        if (d.classList.contains("closing") || (a && d.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && fieldKbd(a))) return;
-        d._kbOff = true; d.classList.remove("kbx"); root.style.removeProperty("--acb"); root.style.removeProperty("--acv");
-        if (d.scrollTop > 1) toTop(d);
-      }, 70);
     });
     /* tapped away without a keyboard coming up (hardware keyboard, picker): undo the early preparation */
     document.addEventListener("focusout", function () {
@@ -7469,7 +7440,6 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         if (a && a.closest && a.closest("dialog") && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
         if (root.classList.contains("kbopen") || !preOn) return;
         preOn = false; root.style.setProperty("--kbf", "0px");
-        var adU = document.getElementById("acctDlg"); if (adU && adU._pre === 2) { adU._pre = 0; adU.classList.remove("kbx"); root.style.removeProperty("--acb"); root.style.removeProperty("--acv"); }
         Array.prototype.forEach.call(document.querySelectorAll(".kbfix"), function (d) { if (d._pre) { d._pre = 0; d.style.height = ""; d.classList.remove("kbfix"); } });
       }, 450);
     });
