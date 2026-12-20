@@ -7384,7 +7384,8 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       root.style.setProperty("--pan", (open ? Math.max(0, top) : 0) + "px"); /* how far iOS slid the page up to show the field */
       root.classList.toggle("kbopen", open);
       if (!open && was) Array.prototype.forEach.call(document.querySelectorAll(".kbfix"), function (d) {
-        if (d.classList.contains("closing")) return; /* closing: keep it exactly as it is until it has slid away */
+        if (d.classList.contains("closing")) return;
+        if (d._tr) { d._tr = 0; d.style.translate = ""; } /* closing: keep it exactly as it is until it has slid away */
         function done() {
           if (root.classList.contains("kbopen") || preOn) return;
           d.style.height = ""; d.classList.remove("kbfix"); root.style.setProperty("--kbf", "0px");
@@ -7408,6 +7409,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       var t = e.target; if (!t || !t.closest || !t.closest("dialog") || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       var d = t.closest("dialog"), sheet = /^(acctDlg|txDlg|recDlg|catDlg|pickDlg|rcDlg|expDlg)$/.test(d.id) && window.matchMedia("(max-width: 699px)").matches;
       var wasOpen = root.classList.contains("kbopen");
+      if (sheet && d.id === "acctDlg" && !wasOpen) { d._tr = 0; d.style.translate = ""; d._top0 = d.getBoundingClientRect().top; }
       if (sheet && !wasOpen && fieldKbd(t)) {
         try {
           preOn = true;
@@ -7429,14 +7431,19 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         clearInterval(d._rv); var rn = 0;
         d._rv = setInterval(function () {
           try {
-            if (++rn > 15 || !d.open || document.activeElement !== t) { clearInterval(d._rv); return; }
+            if (++rn > 30 || !d.open || document.activeElement !== t) { clearInterval(d._rv); return; }
+            /* iOS may push the whole popup up to reveal a low field (Note): measure where the popup really is and move it back to its usual place */
+            if (d._top0 != null && !d.classList.contains("closing")) {
+              var drift = d._top0 - d.getBoundingClientRect().top;
+              if (Math.abs(drift) > 2) { d._tr = (d._tr || 0) + drift; d.style.translate = "0 calc(var(--pan, 0px) + " + d._tr + "px)"; }
+            }
             var v = window.visualViewport, kbTop = (v ? v.offsetTop + v.height : window.innerHeight) - 56, hd = d.querySelector(".dlghead"), r = t.getBoundingClientRect();
             var topLim = (hd ? hd.getBoundingClientRect().bottom : 0) + 10, botLim = kbTop - 14, dy = 0;
             if (rn < 3 && !root.classList.contains("kbopen")) return; /* keyboard not up yet */
             if (r.bottom > botLim) dy = r.bottom - botLim; else if (r.top < topLim) dy = r.top - topLim;
             if (Math.abs(dy) > 2) { cancelAnimationFrame(d._g); d.scrollTop = d.scrollTop + dy; }
           } catch (x) { clearInterval(d._rv); }
-        }, 100);
+        }, 60);
       }
       setTimeout(function () {
         try {
