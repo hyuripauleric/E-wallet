@@ -7416,7 +7416,11 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
           root.style.setProperty("--kbf", KBEST + "px");
           /* put the field in the middle of the space that will be left above the keyboard: iOS slides the page only to centre a field, so a field that is already centred is not moved */
           var r0 = t.getBoundingClientRect(), hd0 = d.querySelector(".dlghead"), n0 = r0.top - ((hd0 ? hd0.getBoundingClientRect().bottom : 0) + 12);
-          if (n0 > 4 && d.id !== "acctDlg") glide(d, d.scrollTop + n0, 480);
+          if (d.id === "acctDlg") {
+            /* only a field that would end up under the keyboard (Note) is lifted, before the keyboard slides up, so iOS has no reason to pan the whole page and push the popup's header off the screen; fields that are already visible do not move */
+            var need0 = r0.bottom + 18 - (window.innerHeight - KBEST - 56);
+            if (need0 > 2) glide(d, d.scrollTop + need0, 300);
+          } else if (n0 > 4) glide(d, d.scrollTop + n0, 480);
           }
         } catch (x) {}
       }
