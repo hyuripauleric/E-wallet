@@ -257,7 +257,7 @@ body {
 }
 /* background photo, blurred at 50% (7px) */
 body::before {
-  content: ""; position: fixed; --bgx: calc(var(--bgblur, 14px) * -2 - 20px); top: var(--bgx); left: var(--bgx); right: var(--bgx); height: calc(100vh - 2 * var(--bgx)); height: calc(100lvh - 2 * var(--bgx)); z-index: -1; pointer-events: none; transform: translateZ(0); filter: blur(var(--bgblur, 14px));
+  content: ""; position: fixed; inset: calc(var(--bgblur, 14px) * -2 - 20px); z-index: -1; pointer-events: none; filter: blur(var(--bgblur, 14px));
   background:
     radial-gradient(55% 45% at 12% 8%, var(--blob1), transparent 70%),
     radial-gradient(50% 45% at 92% 18%, var(--blob2), transparent 70%),
@@ -1204,7 +1204,7 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
     max-height: calc(var(--vvh0, var(--vvh, 100dvh)) - env(safe-area-inset-top, 0px) - 12px);
     border-radius: 22px 22px 0 0; border-bottom: 0;
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px) + var(--sbar, 0px));
-    scroll-padding-bottom: 24px; overscroll-behavior: none; will-change: transform;
+    scroll-padding-bottom: 24px; overscroll-behavior: contain; will-change: transform;
   }
   #acctDlg[open], #txDlg[open], #recDlg[open], #catDlg[open], #pickDlg[open], #rcDlg[open], #expDlg[open] { animation: sheetin 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
   dialog[open]::backdrop { animation: bdin 0.2s ease-out; }
@@ -1212,9 +1212,7 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
   #acctDlg::backdrop, #txDlg::backdrop, #recDlg::backdrop, #catDlg::backdrop, #pickDlg::backdrop, #rcDlg::backdrop, #expDlg::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(5, 10, 9, 0.62); }
   #acctDlg, #txDlg, #recDlg, #catDlg, #pickDlg, #rcDlg, #expDlg { box-shadow: inset 0 1px 0 var(--edge), 0 -10px 30px -14px rgba(0, 0, 0, 0.55); }
   /* keyboard up: the sheet stays put at its old height; the keyboard covers the bottom, so the sheet's scroll area gets that much extra room */
-  #acctDlg.kbfix, #txDlg.kbfix, #recDlg.kbfix, #catDlg.kbfix, #pickDlg.kbfix, #rcDlg.kbfix, #expDlg.kbfix { padding-bottom: calc(24px + var(--kbf, var(--kb, 0px))); scroll-padding-bottom: calc(24px + var(--kbf, var(--kb, 0px))); }
-  /* iOS slides the page up when a low field (Payee, Labels, Note) is tapped: shift the sheet down by the same amount so it stays put on screen */
-  #acctDlg, #txDlg, #recDlg, #catDlg, #pickDlg, #rcDlg, #expDlg { translate: 0 var(--pan, 0px); transition: none; }
+  #acctDlg.kbfix, #txDlg.kbfix, #recDlg.kbfix, #catDlg.kbfix, #pickDlg.kbfix, #rcDlg.kbfix, #expDlg.kbfix { padding-bottom: calc(24px + var(--kb, 0px)); scroll-padding-bottom: calc(24px + var(--kb, 0px)); }
   dialog .dlghead { padding-top: 22px; }
   dialog .dlghead::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--muted); opacity: 0.5; }
 }
@@ -1278,57 +1276,39 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
 }
 @keyframes vin2 { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pin2 { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
-/* ===== New transaction popup: quiet, quick, one easing family (soft out-expo for entrances, gentle ease for exits) ===== */
-@keyframes acin { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
-@keyframes acout { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(.99); } }
-@keyframes acfade { from { transform: none; } to { transform: translateY(100%); } }
+/* ===== New transaction popup: soft open, soft close, smooth tab switch, history panel glides in ===== */
+@keyframes acin { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes acout { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(16px) scale(.975); } }
+@keyframes acsout { from { transform: none; } to { transform: translateY(100%); } }
 @keyframes bdout { from { opacity: 1; } to { opacity: 0; } }
-@keyframes tabin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes tabout { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
-@keyframes tabfade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes acpane { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@keyframes histin { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
-
-/* focus: a soft accent ring instead of a hard outline */
-#acctDlg :is(input[type="text"], input[type="date"], select) { transition: border-color .2s ease, box-shadow .25s ease, background-color .2s ease; }
-#acctDlg :is(input[type="text"], input[type="date"], select):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-
+@keyframes tabin { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes tabout { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
+/* ===== Tab switch: old tab fades out (.15s), new tab rises in (.4s) with a short stagger, no blur ===== */
+@keyframes histin { from { opacity: 0; transform: translateX(-28px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
   @media (min-width: 700px) {
-    #acctDlg[open] { animation: acin .4s cubic-bezier(.22, 1, .36, 1); }
-    #acctDlg[open].closing { animation: acout .22s cubic-bezier(.4, 0, .6, 1) forwards; }
-    #acctDlg.closing::backdrop { animation: bdout .22s ease-in forwards; }
+    #acctDlg[open] { animation: acin .85s cubic-bezier(.22, .8, .25, 1); }
+    #acctDlg[open].closing { animation: acout .5s cubic-bezier(.4, 0, .6, 1) forwards; }
   }
   @media (max-width: 699px) {
-    #acctDlg[open] { animation: sheetin .5s cubic-bezier(.32, .72, 0, 1); }
-    #acctDlg[open].closing { animation: acfade .32s cubic-bezier(.4, 0, .2, 1) forwards; }
-    #acctDlg.closing::backdrop { animation: bdout .32s ease-in forwards; }
+    #acctDlg[open] { animation: sheetin .85s cubic-bezier(.22, .8, .25, 1); }
+    #acctDlg[open].closing { animation: acsout .55s cubic-bezier(.4, 0, .6, 1) forwards; }
   }
-  #acctDlg[open]::backdrop { animation: bdin .35s ease-out; }
-  dialog.sw::backdrop { animation: bdout .4s ease-in forwards; }
+  #acctDlg[open]::backdrop { animation: bdin .7s ease-out; }
+  #acctDlg.closing::backdrop { animation: bdout .5s ease-in-out forwards; }
   /* the Transactions side panel eases out from behind the popup while the popup slides over to make room */
-  #aHist { animation: histin .5s cubic-bezier(.22, 1, .36, 1) .1s both; }
+  #aHist { animation: histin .95s cubic-bezier(.22, .8, .25, 1) .25s both; }
   @media (max-width: 959px) { #aHist { animation-name: tabin; } }
-  @media (min-width: 960px) { #acctDlg { transition: translate .5s cubic-bezier(.22, 1, .36, 1); } }
-  /* tabs and the type selector: colour glides, nothing jumps */
-  .dtabs button { transition: background-color .28s ease, color .28s ease; }
-  #aTxForm .seg label { transition: background-color .24s ease, color .24s ease; }
-  /* tab switch: the old pane fades out, the popup glides to the new height, the new pane fades in as one piece */
-  #acctDlg form.tab-out { animation: tabout .17s ease-in both; }
-  #acctDlg form.tab-in { animation: tabin .34s cubic-bezier(.22, 1, .36, 1) both; }
-  #acctDlg .dlghead h3.tab-t { animation: tabfade .3s ease-out both; }
-  /* rows that appear on demand (calculator, transfer, adjustment, sub-categories, errors) ease in instead of snapping */
-  #acctDlg :is(#aCalc, #aXferRow, #aDirBox, #aSubRow):not([hidden]), #acctDlg .err:not(:empty) { animation: acpane .3s cubic-bezier(.22, 1, .36, 1) both; }
-  /* buttons */
-  #acctDlg .acgrid button { transition: background-color .15s ease, transform .12s ease; }
-  #acctDlg .acgrid button:active { transform: scale(.95); }
-  #aSave, #aCancel { transition: opacity .2s ease, filter .2s ease, transform .15s ease, background-color .2s ease; }
-  #aSave:disabled { opacity: .6; }
-}
-
-/* account popup on a phone: behaves like the other sheets. Its height never changes when the keyboard opens; the keyboard just covers its lower part and the popup gets extra scroll room (keyboard + the keyboard's tool bar) so every field and the transaction history can still be scrolled into view */
-@media (max-width: 699px) {
-  #acctDlg.kbfix { padding-bottom: calc(80px + var(--kbf, var(--kb, 0px))); scroll-padding-bottom: calc(80px + var(--kbf, var(--kb, 0px))); }
+  @media (min-width: 960px) { #acctDlg { transition: translate .95s cubic-bezier(.22, .8, .25, 1); } }
+  /* tabs inside the popup */
+  .dtabs button { transition: background-color .5s ease, color .5s ease; }
+  #acctDlg form.tab-out { animation: tabout .25s ease-in-out both; }
+  #acctDlg form.tab-in > * { animation: tabin .85s cubic-bezier(.22, .8, .25, 1) both; }
+  #acctDlg form.tab-in > *:nth-child(2) { animation-delay: .05s; } #acctDlg form.tab-in > *:nth-child(3) { animation-delay: .1s; }
+  #acctDlg form.tab-in > *:nth-child(4) { animation-delay: .15s; } #acctDlg form.tab-in > *:nth-child(5) { animation-delay: .2s; }
+  #acctDlg form.tab-in > *:nth-child(6) { animation-delay: .25s; } #acctDlg form.tab-in > *:nth-child(7) { animation-delay: .3s; }
+  #acctDlg form.tab-in > *:nth-child(8) { animation-delay: .35s; } #acctDlg form.tab-in > *:nth-child(n+9) { animation-delay: .4s; }
+  #acctDlg .dlghead h3.tab-t { animation: tabin .75s cubic-bezier(.22, .8, .25, 1) both; }
 }
 
 /* tile names: wrap at spaces only; JS (fitNames) shrinks long single words; .nfit = last-resort mid-word break */
@@ -3162,10 +3142,8 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     $("#aTabs").hidden = !ex;
     setAcctTab(ex ? (tab || "tx") : "add");
     histKind = "all"; histLimit = HIST_STEP; histBulk.mode = false; histBulk.pick = {}; histBulk.arm = false;
-    var fresh = !acctDlg.open;
-    if (fresh) { acctDlg.style.height = ""; acctDlg.classList.remove("kbfix"); acctDlg.style.transform = ""; acctDlg.style.opacity = ""; acctDlg.showModal(); }
+    if (!acctDlg.open) acctDlg.showModal();
     renderAcctHist();
-    if (fresh) { acctDlg.scrollTop = 0; var mm0 = acctDlg.querySelector(".dlgmain"); if (mm0) mm0.scrollTop = 0; }
     acctFocus(ex && (tab || "tx") === "tx" ? $("#aAmt") : $("#wName"));
   }
   /* on a phone or tablet, focusing a field pops the keyboard up the moment an account opens; keep it closed until a field is tapped. On a computer the field is still focused, so you can type straight away. */
@@ -3183,7 +3161,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     $("#wFormTitle").textContent = tx ? "New transaction" : add ? "Add account" : "Account maintenance";
     if (tx) resetAcctTx();
   }
-  /* tab switch inside the popup: the old pane fades out, the popup glides to the new height, the new pane eases in */
+  /* tab switch inside the popup: the old pane fades out, the popup glides to the new height, the new pane eases in (field by field) */
   var acPhase = 0, acPending = null;
   function acReduced() { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (x) { return false; } }
   function animAcctTab(btn, swap) {
@@ -3205,12 +3183,12 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       var h1 = main.offsetHeight;
       main.style.height = h0 + "px"; void main.offsetHeight;
       nf.classList.add("tab-in"); title.classList.add("tab-t");
-      if (Math.abs(h1 - h0) > 1) { main.style.transition = "height .42s cubic-bezier(.32, .72, 0, 1)"; main.style.height = h1 + "px"; }
+      if (Math.abs(h1 - h0) > 1) { main.style.transition = "height .85s cubic-bezier(.22, .8, .25, 1)"; main.style.height = h1 + "px"; }
       setTimeout(function () {
         main.style.height = ""; main.style.overflow = ""; main.style.transition = "";
         nf.classList.remove("tab-in"); title.classList.remove("tab-t"); acPhase = 0;
-      }, 700);
-    }, 170);
+      }, 1350);
+    }, 260);
   }
   $("#aTabTx").addEventListener("click", function () { animAcctTab(this, function () { setAcctTab("tx"); acctFocus($("#aAmt")); }); });
   $("#aTabAcct").addEventListener("click", function () { animAcctTab(this, function () { setAcctTab("acct"); acctFocus($("#wName")); }); });
@@ -3415,15 +3393,11 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
     var tok = ++acCloseTok;
     acctDlg.classList.add("closing");
-    function fin() {
-      if (tok !== acCloseTok) return; acCloseTok++; acctDlg.classList.remove("closing"); if (acctDlg.open) acctDlg.close();
-      acctDlg.style.height = ""; acctDlg.classList.remove("kbfix"); acctDlg.scrollTop = 0;
-      if (!document.documentElement.classList.contains("kbopen")) document.documentElement.style.setProperty("--kbf", "0px");
-    }
+    function fin() { if (tok !== acCloseTok) return; acCloseTok++; acctDlg.classList.remove("closing"); if (acctDlg.open) acctDlg.close(); }
     acctDlg.addEventListener("animationend", function h(e) { if (e.target !== acctDlg) return; acctDlg.removeEventListener("animationend", h); fin(); });
-    setTimeout(fin, 700);
+    setTimeout(fin, 750);
   }
-  acctDlg.addEventListener("close", function () { acctDlg.classList.remove("kbx"); acctDlg._pre = 0; document.documentElement.style.removeProperty("--acb"); document.documentElement.style.removeProperty("--acv"); dlgId = null; histBulk.mode = false; histBulk.pick = {}; histBulk.arm = false; clearTimeout(histBulk.tm); cancelWalletEdit(); renderAcctHist(); });
+  acctDlg.addEventListener("close", function () { dlgId = null; histBulk.mode = false; histBulk.pick = {}; histBulk.arm = false; clearTimeout(histBulk.tm); cancelWalletEdit(); renderAcctHist(); });
   /* stays open unless the person taps ✕ / Cancel: ignore backdrop clicks and Esc */
   acctDlg.addEventListener("cancel", function (e) { e.preventDefault(); });
   $("#acctClose").addEventListener("click", closeAcctDlg);
@@ -5237,7 +5211,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     { s: "USDJPY", d: "US Dollar / Japanese Yen", p: 159.3, dp: 3, c: -0.15, g: "forex", m: 1 },
     { s: "USDPHP", d: "US Dollar / Philippine Peso", p: 63.68, dp: 3, c: 0.05, g: "forex" }
   ];
-  var mkSub = "calendar", mkFilt = "all", MKX = { stocks: [], extra: [], hide: [], order: {} }, mkSorting = false, mkMsg = "", mkBusy = false, mkAgain = false, MKM = {}, MKL = {};
+  var mkSub = "calendar", mkFilt = "all", MKX = { stocks: [], extra: [], hide: [], order: {} }, mkSorting = false, mkMsg = "", mkBusy = false, MKL = {};
   try { MKL = JSON.parse(localStorage.getItem("wallet-mk-live") || "{}") || {}; } catch (e) { MKL = {}; }
   try { var _mx = JSON.parse(localStorage.getItem("wallet-mk-extra") || "null"); if (_mx && _mx.stocks) { MKX = _mx; MKX.hide = MKX.hide || []; MKX.order = MKX.order || {}; } } catch (e) {}
   function mkSave() { try { localStorage.setItem("wallet-mk-extra", JSON.stringify(MKX)); } catch (e) {} }
@@ -5270,14 +5244,14 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     $("#mkAdd").textContent = "+ Add " + (mkSub === "stocks" ? "ticker" : "pair");
     $("#mkList").innerHTML = it.length ? it.map(function (x) {
       var px = x.p == null ? "–" : x.p.toLocaleString("en-US", { minimumFractionDigits: x.dp, maximumFractionDigits: x.dp });
-      var ch = x.c == null ? '<span class="mk-chg" style="color:var(--muted)">' + (x.p == null ? (MKM[x.s] ? "no data" : (mkSub === "stocks" && !(typeof MKS === "object" && MKS.key) ? "no key" : "\u2013")) : "\u2013") + '</span>' : '<span class="mk-chg ' + (x.c < 0 ? "loss" : "win") + '">' + (x.c < 0 ? "\u2212" : "+") + Math.abs(x.c).toFixed(2) + "%</span>";
+      var ch = x.c == null ? '<span class="mk-chg" style="color:var(--muted)">–</span>' : '<span class="mk-chg ' + (x.c < 0 ? "loss" : "win") + '">' + (x.c < 0 ? "\u2212" : "+") + Math.abs(x.c).toFixed(2) + "%</span>";
       return '<li class="mk-item" data-sym="' + esc(x.s) + '"><div class="mk-del">Remove</div><div class="mk-row"><div><div class="mk-sym">' + esc(x.s) + '</div><div class="mk-desc">' + esc(x.d) + '</div></div><span class="mk-px">' + px + "</span>" + ch + '<button type="button" class="mk-grip" aria-label="Drag to reorder" tabindex="-1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button></div></li>';
     }).join("") : '<li class="mk-empty">Nothing here yet. Use + Add to start a watchlist.</li>';
     mkSync();
   }
   $("#ratesView").addEventListener("click", function (e) {
     var t = e.target.closest ? e.target.closest("button") : null; if (!t) return;
-    if (t.hasAttribute("data-mk")) { mkSub = t.getAttribute("data-mk"); mkFilt = "all"; renderMarkets(); mkAuto(); return; }
+    if (t.hasAttribute("data-mk")) { mkSub = t.getAttribute("data-mk"); mkFilt = "all"; renderMarkets(); return; }
     if (t.hasAttribute("data-mf")) { mkFilt = t.getAttribute("data-mf"); renderMarkets(); return; }
     if (t.id === "mkSort") { mkSorting = !mkSorting; mkMsg = ""; mkSync(); return; }
     if (t.id === "mkRefresh") { mkRefresh(); return; }
@@ -5413,8 +5387,8 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     if (!MKS.key) return Promise.resolve(0);
     return Promise.all(MKX.stocks.map(function (t) {
       return fetch("https://finnhub.io/api/v1/quote?symbol=" + encodeURIComponent(t) + "&token=" + encodeURIComponent(MKS.key)).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || !j.c) { MKM[t] = 1; return 0; } delete MKM[t]; MKS.pc[t] = j.pc; mkTick(t, j.c, j.pc ? (j.c / j.pc - 1) * 100 : j.dp, 2); return 1;
-      }).catch(function () { MKM[t] = 1; return 0; });
+        if (!j || !j.c) return 0; MKS.pc[t] = j.pc; mkTick(t, j.c, j.pc ? (j.c / j.pc - 1) * 100 : j.dp, 2); return 1;
+      }).catch(function () { return 0; });
     })).then(function (a) { return a.reduce(function (x, y) { return x + y; }, 0); });
   }
   function mkSetKey() {
@@ -5449,18 +5423,11 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     else if (dt === b.d) b.p = px;
     return b.pp > 0 ? (px / b.pp - 1) * 100 : null;
   }
-  /* opening Forex or Stocks loads prices that are missing or old, so a new pair or ticker never waits for a manual refresh */
-  function mkAuto() {
-    if (mkSub !== "forex" && mkSub !== "stocks") return;
-    var blank = mkFull().some(function (x) { return x.p == null || (mkSub === "stocks" && x.c == null); });
-    if (mkSub === "stocks") { if (MKS.key && blank) mkRefresh(); return; }
-    if (blank || !MKL.t || Date.now() - MKL.t > 300000) mkRefresh();
-  }
   function mkRefresh() {
-    if (mkBusy) { mkAgain = true; return; } mkBusy = true;
+    if (mkBusy) return; mkBusy = true;
     var b = $("#mkRefresh"); b.classList.add("spin"); b.disabled = true;
     function fin(msg, ok) {
-      mkBusy = false; b.classList.remove("spin"); b.disabled = false; if (mkAgain) { mkAgain = false; setTimeout(mkRefresh, 50); }
+      mkBusy = false; b.classList.remove("spin"); b.disabled = false;
       if (ok) { var ul = $("#mkList"); renderMarkets(); ul.classList.add("flash"); setTimeout(function () { ul.classList.remove("flash"); }, 1300); }
       mkNote(msg);
     }
@@ -5478,7 +5445,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     }
     function ecb() { return load("https://api.frankfurter.dev/v1").catch(function () { return load("https://api.frankfurter.app"); }).then(function (o) { return { R: Object.assign({ USD: 1 }, o.n.rates), P: o.p ? Object.assign({ USD: 1 }, o.p.rates) : null, d: o.n.date }; }); }
     function erapi() { return get("https://open.er-api.com/v6/latest/USD").then(function (j) { if (j.result !== "success") throw new Error("bad"); return { R: Object.assign({ USD: 1 }, j.rates), P: null, d: new Date().toISOString().slice(0, 10) }; }); }
-    /* daily-change source for every pair, metals included: yesterday's and today's table from the same free daily dataset (the ECB is the backup) */
+    /* third source, only for the daily change of pairs the ECB has no history for (gold, silver, other currencies): yesterday's and today's table from the same free daily dataset */
     function cdnGet(tag) { var u = "/v1/currencies/usd.json"; return get("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@" + tag + u).catch(function () { return get("https://" + tag + ".currency-api.pages.dev" + u); }); }
     function cdn() {
       return cdnGet("latest").then(function (n) {
@@ -5495,14 +5462,13 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         var rt = mkRoute(sym, false); if (rt && rt.k === "b") return;
         var a = sym.slice(0, 3), c = sym.slice(3);
         var src = /^[A-Z]{6}$/.test(sym) ? (E && E.R[a] && E.R[c] ? E : A && A.R[a] && A.R[c] ? A : null) : null;
-        if (!src) { if (MKX.extra.indexOf(sym) >= 0) { miss.push(sym); MKM[sym] = 1; } return; }
-        var px = src.R[c] / src.R[a], ch = null; delete MKM[sym];
-        /* daily change, in order: the daily-history source (covers metals and most currencies), then the ECB, then your own saved prices below */
-        if (C && C.P) {
+        if (!src) { if (MKX.extra.indexOf(sym) >= 0) miss.push(sym); return; }
+        var px = src.R[c] / src.R[a], ch = null;
+        if (src === E && E.P && E.P[a] && E.P[c]) ch = (px / (E.P[c] / E.P[a]) - 1) * 100;
+        if (ch == null && C && C.P) {
           var ka = a.toLowerCase(), kc = c.toLowerCase();
           if (C.N[ka] > 0 && C.N[kc] > 0 && C.P[ka] > 0 && C.P[kc] > 0) ch = ((C.N[kc] / C.N[ka]) / (C.P[kc] / C.P[ka]) - 1) * 100;
         }
-        if (ch == null && src === E && E.P && E.P[a] && E.P[c]) ch = (px / (E.P[c] / E.P[a]) - 1) * 100;
         var bc = mkBase(sym, px, src.d); if (ch == null) ch = bc;
         q[sym] = { p: px, c: ch, dp: /^XA[UG]/.test(sym) ? 2 : px >= 100 ? 3 : px >= 10 ? 4 : 5 };
         if (src === E || ch != null) q[sym].src = "ecb";
@@ -5510,7 +5476,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         cnt++;
       });
       var tail = miss.length ? " Couldn't price " + miss.join(", ") + " (check the symbol)." : "";
-      if (!cnt) { renderMarkets(); fin("No pairs here could be priced." + tail, false); return; }
+      if (!cnt) { fin("No pairs here could be priced." + tail, false); return; }
       MKL = { t: Date.now(), d: (E || A).d, q: Object.assign({}, keep, q) };
       try { localStorage.setItem("wallet-mk-live", JSON.stringify(MKL)); localStorage.setItem("wallet-mk-base", JSON.stringify(MKB)); } catch (e) {}
       fin(cnt + (cnt === 1 ? " pair" : " pairs") + " refreshed." + tail, true);
@@ -7349,27 +7315,9 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
   (function () {
     var vv = window.visualViewport;
     var root = document.documentElement;
-    /* usual keyboard height on this phone (remembered), so the sheet can get ready BEFORE the keyboard slides up, in one smooth move instead of two */
-    var KBEST = 340, preOn = false; try { var kk = +localStorage.getItem("wallet-kbh"); if (kk > 150 && kk < 600) KBEST = kk; } catch (x) {}
-    /* eased scrolling inside a sheet (ease-out, about the length of the keyboard animation); a touch stops it so it never fights your finger */
-    var glideEl = null;
-    function glide(d, to, ms, done) {
-      cancelAnimationFrame(d._g); glideEl = d;
-      var from = d.scrollTop, t0 = performance.now(); ms = ms || 300;
-      if (Math.abs(to - from) < 1 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { d.scrollTop = to; if (done) done(); return; }
-      (function f(now) {
-        var k = Math.min(1, Math.max(0, (now - t0) / ms)), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; /* ease in and out: starts and ends softly */
-        d.scrollTop = from + (to - from) * e;
-        if (k < 1) d._g = requestAnimationFrame(f); else if (done) done();
-      })(t0);
-    }
-    /* back to the default view (header on top): the browser's own smooth scroll, which iOS handles better than a hand-made one */
-    function toTop(d) { cancelAnimationFrame(d._g); try { d.scrollTo({ top: 0, behavior: "smooth" }); } catch (x) { d.scrollTop = 0; } }
-    document.addEventListener("touchstart", function () { if (glideEl) cancelAnimationFrame(glideEl._g); }, { passive: true });
     function set() {
       var h = vv ? vv.height : window.innerHeight, top = vv ? vv.offsetTop : 0;
-      /* kbFull = how much of the screen the keyboard covers; it stays the same when iOS pans the page up to show the field you tapped. kb = the part of it below the panned view, used for positioning. Opening needs a real keyboard (> 80px); closing only when it is almost gone (< 20px), so a pan or a half-finished animation never counts as "closed" */
-      var kbFull = Math.max(0, window.innerHeight - h), kb = Math.max(0, kbFull - top), was = root.classList.contains("kbopen"), open = was ? kbFull > 20 : kbFull > 80;
+      var kb = Math.max(0, window.innerHeight - h - top), open = kb > 80, was = root.classList.contains("kbopen");
       /* the sheet keeps the exact height it had before the keyboard came up: freeze it first, then let the keyboard cover its lower part */
       if (open && !was) {
         Array.prototype.forEach.call(document.querySelectorAll("#acctDlg, #txDlg, #recDlg, #catDlg, #pickDlg, #rcDlg, #expDlg"), function (d) {
@@ -7377,107 +7325,16 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         });
       }
       root.style.setProperty("--vvh", h + "px");
-      if (kbFull < 20) root.style.setProperty("--vvh0", h + "px"); /* visible height without the keyboard: sheets size themselves from this, so they never shrink */
+      if (!open) root.style.setProperty("--vvh0", h + "px"); /* visible height without the keyboard: sheets size themselves from this, so they never shrink */
       root.style.setProperty("--kb", (open ? kb : 0) + "px");
-      if (open) preOn = false;
-      if (!(!open && was)) root.style.setProperty("--kbf", (open ? kbFull : preOn ? KBEST : 0) + "px"); /* the whole keyboard height: bottom room inside the sheet (the usual height while the keyboard is still sliding up); on close it is kept until the sheet has glided back */
-      root.style.setProperty("--pan", (open ? Math.max(0, top) : 0) + "px"); /* how far iOS slid the page up to show the field */
       root.classList.toggle("kbopen", open);
-      if (!open && was) Array.prototype.forEach.call(document.querySelectorAll(".kbfix"), function (d) {
-        if (d.classList.contains("closing")) return;
-        if (d._tr) { d._tr = 0; d.style.translate = ""; } /* closing: keep it exactly as it is until it has slid away */
-        function done() {
-          if (root.classList.contains("kbopen") || preOn) return;
-          d.style.height = ""; d.classList.remove("kbfix"); root.style.setProperty("--kbf", "0px");
-        }
-        try {
-          /* removing the bottom room would snap the content down: glide to where it will end up, then release */
-          var pb1 = parseFloat(getComputedStyle(d).paddingBottom) || 0;
-          d.classList.remove("kbfix"); var pb0 = parseFloat(getComputedStyle(d).paddingBottom) || 0; d.classList.add("kbfix");
-          var maxAfter = Math.max(0, d.scrollHeight - d.clientHeight - (pb1 - pb0));
-          if (d.id === "acctDlg") { glide(d, 0, 380, done); setTimeout(done, 800); return; } /* keyboard closed: the account popup glides back to its default view, header on top */
-          if (d.scrollTop > maxAfter + 1) { glide(d, maxAfter, 650, done); return; }
-        } catch (x) {}
-        done();
-      });
+      if (!open && was) Array.prototype.forEach.call(document.querySelectorAll(".kbfix"), function (d) { d.style.height = ""; d.classList.remove("kbfix"); });
     }
     set(); if (vv) { vv.addEventListener("resize", set); vv.addEventListener("scroll", set); } window.addEventListener("resize", set);
-    /* keep the field you tapped visible above the keyboard.
-       Before the keyboard appears, the sheet is frozen and scrolled so the field is already above where the keyboard will be: iOS then has nothing to slide, and the screen no longer jumps up. */
-    function fieldKbd(t) { return t.tagName !== "SELECT" && !t.readOnly && t.getAttribute("inputmode") !== "none" && !/^(checkbox|radio|button|submit|date|time|month|week|range|color|file)$/.test(t.type || ""); }
+    /* keep the field you tapped visible above the keyboard */
     document.addEventListener("focusin", function (e) {
       var t = e.target; if (!t || !t.closest || !t.closest("dialog") || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-      var d = t.closest("dialog"), sheet = /^(acctDlg|txDlg|recDlg|catDlg|pickDlg|rcDlg|expDlg)$/.test(d.id) && window.matchMedia("(max-width: 699px)").matches;
-      var wasOpen = root.classList.contains("kbopen");
-      if (sheet && d.id === "acctDlg" && !wasOpen) { d._tr = 0; d.style.translate = ""; d._top0 = d.getBoundingClientRect().top; }
-      if (sheet && !wasOpen && fieldKbd(t)) {
-        try {
-          preOn = true;
-          {
-          if (!d.classList.contains("kbfix")) { d.style.height = d.offsetHeight + "px"; d.classList.add("kbfix"); d._pre = 1; }
-          root.style.setProperty("--kbf", KBEST + "px");
-          /* put the field in the middle of the space that will be left above the keyboard: iOS slides the page only to centre a field, so a field that is already centred is not moved */
-          var r0 = t.getBoundingClientRect(), hd0 = d.querySelector(".dlghead"), n0 = r0.top - ((hd0 ? hd0.getBoundingClientRect().bottom : 0) + 12);
-          if (d.id === "acctDlg") {
-            /* only a field that would end up under the keyboard (Note) is lifted, before the keyboard slides up, so iOS has no reason to pan the whole page and push the popup's header off the screen; fields that are already visible do not move */
-            var need0 = r0.bottom + 18 - (window.innerHeight - KBEST - 56);
-            if (need0 > 2) glide(d, d.scrollTop + need0, 300);
-          } else if (n0 > 4) glide(d, d.scrollTop + n0, 480);
-          }
-        } catch (x) {}
-      }
-      /* account popup: for 1.5 s after tapping a field, keep that field inside the free space between the header and the keyboard's tool bar. It only scrolls when the field is outside that space, so a field that is already visible never moves. */
-      if (sheet && d.id === "acctDlg" && fieldKbd(t)) {
-        clearInterval(d._rv); var rn = 0;
-        d._rv = setInterval(function () {
-          try {
-            if (++rn > 30 || !d.open || document.activeElement !== t) { clearInterval(d._rv); return; }
-            /* iOS may push the whole popup up to reveal a low field (Note): measure where the popup really is and move it back to its usual place */
-            if (d._top0 != null && !d.classList.contains("closing")) {
-              var drift = d._top0 - d.getBoundingClientRect().top;
-              if (Math.abs(drift) > 2) { d._tr = (d._tr || 0) + drift; d.style.translate = "0 calc(var(--pan, 0px) + " + d._tr + "px)"; }
-            }
-            var v = window.visualViewport, kbTop = (v ? v.offsetTop + v.height : window.innerHeight) - 56, hd = d.querySelector(".dlghead"), r = t.getBoundingClientRect();
-            var topLim = (hd ? hd.getBoundingClientRect().bottom : 0) + 10, botLim = kbTop - 14, dy = 0;
-            if (rn < 3 && !root.classList.contains("kbopen")) return; /* keyboard not up yet */
-            if (r.bottom > botLim) dy = r.bottom - botLim; else if (r.top < topLim) dy = r.top - topLim;
-            if (Math.abs(dy) > 2) { cancelAnimationFrame(d._g); d.scrollTop = d.scrollTop + dy; }
-          } catch (x) { clearInterval(d._rv); }
-        }, 60);
-      }
-      setTimeout(function () {
-        try {
-          if (!sheet) { t.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
-          var v = window.visualViewport, kf = window.innerHeight - (v ? v.height : window.innerHeight);
-          if (kf > 150 && kf < 600 && Math.abs(kf - KBEST) > 2) { KBEST = kf; try { localStorage.setItem("wallet-kbh", String(Math.round(kf))); } catch (x) {} }
-          if (d.id === "acctDlg") return;
-          /* a small correction only: the big move already happened */
-          var kbTop = (v ? v.offsetTop + v.height : window.innerHeight) - 56, hd = d.querySelector(".dlghead"), r = t.getBoundingClientRect();
-          var need = r.bottom + 20 - kbTop, over = hd ? hd.getBoundingClientRect().bottom + 8 - r.top : 0;
-          if (need > 12) glide(d, d.scrollTop + need, 650);
-          else if (over > 12) glide(d, d.scrollTop - over, 650);
-        } catch (x) {}
-      }, wasOpen ? 0 : 340);
-    });
-    /* account popup on a phone: every time you leave a text field (keyboard closing), it glides back to the top, like the first view */
-    document.addEventListener("focusout", function (e) {
-      var d = e.target && e.target.closest ? e.target.closest("#acctDlg") : null;
-      if (!d || !d.open || d.classList.contains("closing") || !window.matchMedia("(max-width: 699px)").matches) return;
-      setTimeout(function () {
-        var a = document.activeElement;
-        if (!d.open || d.classList.contains("closing") || (a && d.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && fieldKbd(a))) return;
-        if (d.scrollTop > 1) glide(d, 0, 380);
-      }, 120);
-    });
-    /* tapped away without a keyboard coming up (hardware keyboard, picker): undo the early preparation */
-    document.addEventListener("focusout", function () {
-      setTimeout(function () {
-        var a = document.activeElement;
-        if (a && a.closest && a.closest("dialog") && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
-        if (root.classList.contains("kbopen") || !preOn) return;
-        preOn = false; root.style.setProperty("--kbf", "0px");
-        Array.prototype.forEach.call(document.querySelectorAll(".kbfix"), function (d) { if (d._pre) { d._pre = 0; d.style.height = ""; d.classList.remove("kbfix"); } });
-      }, 450);
+      setTimeout(function () { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 320);
     });
   })();
 
@@ -7485,22 +7342,22 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
   (function () {
     var mq = window.matchMedia("(max-width: 699px)");
     Array.prototype.slice.call(document.querySelectorAll("dialog")).forEach(function (d) {
-      var sx = 0, sy = 0, st = 0, dy = 0, mode = 0, fromHead = false; /* mode: 0 idle, 1 undecided, 2 dragging, 3 ignored, 4 scrolling until the top */
+      var sx = 0, sy = 0, st = 0, dy = 0, mode = 0, fromHead = false; /* mode: 0 idle, 1 undecided, 2 dragging, 3 ignored */
       function reset(animate) {
         d.style.transition = animate ? "transform 0.2s ease-out" : "";
-        d.style.transform = ""; d.style.opacity = ""; d.classList.remove("sw");
+        d.style.transform = "";
         if (animate) setTimeout(function () { d.style.transition = ""; }, 220);
       }
       function dismiss() {
         var b = d.querySelector('.dlghead [aria-label="Close"]');
         try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
-        d.classList.add("sw"); d.style.transition = "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease-in"; d.style.transform = "translateY(60%)"; d.style.opacity = "0";
-        setTimeout(function () { if (b) b.click(); else if (d.open) d.close(); reset(false); }, 400);
+        d.style.transition = "transform 0.2s ease-in"; d.style.transform = "translateY(110%)";
+        setTimeout(function () { if (b) b.click(); else if (d.open) d.close(); reset(false); }, 190);
       }
       d.addEventListener("touchstart", function (e) {
         mode = 0; if (!mq.matches || !d.open || e.touches.length !== 1) return;
         var t = e.target; fromHead = !!(t.closest && t.closest(".dlghead, .tc-head") && !t.closest("button, input, select"));
-        if (!fromHead && t.closest && t.closest("input, textarea, select")) return;
+        if (!fromHead && (d.scrollTop > 0 || (t.closest && t.closest("input, textarea, select")))) return;
         sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); dy = 0; mode = 1;
       }, { passive: true });
       d.addEventListener("touchmove", function (e) {
@@ -7508,14 +7365,8 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         var x = e.touches[0].clientX, y = e.touches[0].clientY, mx = x - sx, my = y - sy;
         if (mode === 1) {
           if (Math.abs(mx) < 6 && Math.abs(my) < 6) return;
-          if (my > 0 && Math.abs(my) > Math.abs(mx)) {
-            if (fromHead || d.scrollTop <= 0) { mode = 2; d.style.transition = "none"; }
-            else { mode = 4; return; } /* popup is scrolled down: let it scroll, take over once it reaches the top */
-          } else { mode = 3; return; }
-        }
-        if (mode === 4) {
-          if (d.scrollTop > 0) return;
-          mode = 2; sy = y; st = Date.now(); dy = 0; d.style.transition = "none"; if (e.cancelable) e.preventDefault(); return;
+          if (my > 0 && Math.abs(my) > Math.abs(mx) && (fromHead || d.scrollTop <= 0)) { mode = 2; d.style.transition = "none"; }
+          else { mode = 3; return; }
         }
         dy = Math.max(0, my);
         if (e.cancelable) e.preventDefault();
