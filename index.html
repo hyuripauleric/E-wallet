@@ -7424,6 +7424,16 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         } catch (x) {}
       }, wasOpen ? 0 : 340);
     });
+    /* leaving a field while the keyboard is up (done, tapping elsewhere): the account popup glides back to its default view, header on top */
+    document.addEventListener("focusout", function (e) {
+      var d = e.target && e.target.closest ? e.target.closest("#acctDlg") : null;
+      if (!d || !d.open || d.classList.contains("closing") || !root.classList.contains("kbopen") || !window.matchMedia("(max-width: 699px)").matches) return;
+      setTimeout(function () {
+        var a = document.activeElement;
+        if (d.classList.contains("closing") || (a && d.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && fieldKbd(a))) return;
+        if (d.scrollTop > 1) glide(d, 0, 520);
+      }, 140);
+    });
     /* tapped away without a keyboard coming up (hardware keyboard, picker): undo the early preparation */
     document.addEventListener("focusout", function () {
       setTimeout(function () {
