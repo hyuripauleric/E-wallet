@@ -1282,6 +1282,7 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
 @keyframes acin { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes acout { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(16px) scale(.975); } }
 @keyframes acsout { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes acfade { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(34px) scale(0.985); } }
 @keyframes bdout { from { opacity: 1; } to { opacity: 0; } }
 @keyframes tabin { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes tabout { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
@@ -1290,14 +1291,15 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
 @media (prefers-reduced-motion: no-preference) {
   @media (min-width: 700px) {
     #acctDlg[open] { animation: acin .85s cubic-bezier(.22, .8, .25, 1); }
-    #acctDlg[open].closing { animation: acout .5s cubic-bezier(.4, 0, .6, 1) forwards; }
+    #acctDlg[open].closing { animation: acout .85s cubic-bezier(.45, 0, .2, 1) forwards; }
   }
   @media (max-width: 699px) {
     #acctDlg[open] { animation: sheetin .85s cubic-bezier(.22, .8, .25, 1); }
-    #acctDlg[open].closing { animation: acsout .55s cubic-bezier(.4, 0, .6, 1) forwards; }
+    #acctDlg[open].closing { animation: acfade .95s cubic-bezier(.45, 0, .2, 1) forwards; }
   }
   #acctDlg[open]::backdrop { animation: bdin .7s ease-out; }
-  #acctDlg.closing::backdrop { animation: bdout .5s ease-in-out forwards; }
+  #acctDlg.closing::backdrop { animation: bdout .95s ease-in-out forwards; }
+  dialog.sw::backdrop { animation: bdout .4s ease-in forwards; }
   /* the Transactions side panel eases out from behind the popup while the popup slides over to make room */
   #aHist { animation: histin .95s cubic-bezier(.22, .8, .25, 1) .25s both; }
   @media (max-width: 959px) { #aHist { animation-name: tabin; } }
@@ -3397,7 +3399,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     acctDlg.classList.add("closing");
     function fin() { if (tok !== acCloseTok) return; acCloseTok++; acctDlg.classList.remove("closing"); if (acctDlg.open) acctDlg.close(); }
     acctDlg.addEventListener("animationend", function h(e) { if (e.target !== acctDlg) return; acctDlg.removeEventListener("animationend", h); fin(); });
-    setTimeout(fin, 750);
+    setTimeout(fin, 1200);
   }
   acctDlg.addEventListener("close", function () { dlgId = null; histBulk.mode = false; histBulk.pick = {}; histBulk.arm = false; clearTimeout(histBulk.tm); cancelWalletEdit(); renderAcctHist(); });
   /* stays open unless the person taps ✕ / Cancel: ignore backdrop clicks and Esc */
@@ -7422,14 +7424,14 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
       var sx = 0, sy = 0, st = 0, dy = 0, mode = 0, fromHead = false; /* mode: 0 idle, 1 undecided, 2 dragging, 3 ignored, 4 scrolling until the top */
       function reset(animate) {
         d.style.transition = animate ? "transform 0.2s ease-out" : "";
-        d.style.transform = "";
+        d.style.transform = ""; d.style.opacity = ""; d.classList.remove("sw");
         if (animate) setTimeout(function () { d.style.transition = ""; }, 220);
       }
       function dismiss() {
         var b = d.querySelector('.dlghead [aria-label="Close"]');
         try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
-        d.style.transition = "transform 0.2s ease-in"; d.style.transform = "translateY(110%)";
-        setTimeout(function () { if (b) b.click(); else if (d.open) d.close(); reset(false); }, 190);
+        d.classList.add("sw"); d.style.transition = "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease-in"; d.style.transform = "translateY(60%)"; d.style.opacity = "0";
+        setTimeout(function () { if (b) b.click(); else if (d.open) d.close(); reset(false); }, 400);
       }
       d.addEventListener("touchstart", function (e) {
         mode = 0; if (!mq.matches || !d.open || e.touches.length !== 1) return;
