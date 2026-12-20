@@ -257,7 +257,7 @@ body {
 }
 /* background photo, blurred at 50% (7px) */
 body::before {
-  content: ""; position: fixed; inset: calc(var(--bgblur, 14px) * -2 - 20px); z-index: -1; pointer-events: none; filter: blur(var(--bgblur, 14px));
+  content: ""; position: fixed; --bgx: calc(var(--bgblur, 14px) * -2 - 20px); top: var(--bgx); left: var(--bgx); right: var(--bgx); height: calc(100vh - 2 * var(--bgx)); height: calc(100lvh - 2 * var(--bgx)); z-index: -1; pointer-events: none; transform: translateZ(0); filter: blur(var(--bgblur, 14px));
   background:
     radial-gradient(55% 45% at 12% 8%, var(--blob1), transparent 70%),
     radial-gradient(50% 45% at 92% 18%, var(--blob2), transparent 70%),
@@ -3157,8 +3157,10 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     $("#aTabs").hidden = !ex;
     setAcctTab(ex ? (tab || "tx") : "add");
     histKind = "all"; histLimit = HIST_STEP; histBulk.mode = false; histBulk.pick = {}; histBulk.arm = false;
-    if (!acctDlg.open) acctDlg.showModal();
+    var fresh = !acctDlg.open;
+    if (fresh) { acctDlg.style.height = ""; acctDlg.classList.remove("kbfix"); acctDlg.style.transform = ""; acctDlg.style.opacity = ""; acctDlg.showModal(); }
     renderAcctHist();
+    if (fresh) { acctDlg.scrollTop = 0; var mm0 = acctDlg.querySelector(".dlgmain"); if (mm0) mm0.scrollTop = 0; }
     acctFocus(ex && (tab || "tx") === "tx" ? $("#aAmt") : $("#wName"));
   }
   /* on a phone or tablet, focusing a field pops the keyboard up the moment an account opens; keep it closed until a field is tapped. On a computer the field is still focused, so you can type straight away. */
@@ -7404,8 +7406,8 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
           if (!d.classList.contains("kbfix")) { d.style.height = d.offsetHeight + "px"; d.classList.add("kbfix"); d._pre = 1; }
           root.style.setProperty("--kbf", KBEST + "px");
           /* put the field in the middle of the space that will be left above the keyboard: iOS slides the page only to centre a field, so a field that is already centred is not moved */
-          var r0 = t.getBoundingClientRect(), n0 = (r0.top + r0.height / 2) - (window.innerHeight - KBEST) / 2;
-          if (n0 > 0) glide(d, d.scrollTop + n0, 750);
+          var r0 = t.getBoundingClientRect(), hd0 = d.querySelector(".dlghead"), n0 = r0.top - ((hd0 ? hd0.getBoundingClientRect().bottom : 0) + 12);
+          if (n0 > 4) glide(d, d.scrollTop + n0, 480);
         } catch (x) {}
       }
       setTimeout(function () {
