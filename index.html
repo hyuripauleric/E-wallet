@@ -7358,6 +7358,8 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
         if (k < 1) d._g = requestAnimationFrame(f); else if (done) done();
       })(t0);
     }
+    /* back to the default view (header on top): the browser's own smooth scroll, which iOS handles better than a hand-made one */
+    function toTop(d) { cancelAnimationFrame(d._g); try { d.scrollTo({ top: 0, behavior: "smooth" }); } catch (x) { d.scrollTop = 0; } }
     document.addEventListener("touchstart", function () { if (glideEl) cancelAnimationFrame(glideEl._g); }, { passive: true });
     function set() {
       var h = vv ? vv.height : window.innerHeight, top = vv ? vv.offsetTop : 0;
@@ -7387,7 +7389,7 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
           var pb1 = parseFloat(getComputedStyle(d).paddingBottom) || 0;
           d.classList.remove("kbfix"); var pb0 = parseFloat(getComputedStyle(d).paddingBottom) || 0; d.classList.add("kbfix");
           var maxAfter = Math.max(0, d.scrollHeight - d.clientHeight - (pb1 - pb0));
-          if (d.id === "acctDlg" && d.scrollTop > 1) { glide(d, 0, 480, done); return; } /* keyboard closed: the account popup glides back to its default view, header on top */
+          if (d.id === "acctDlg" && d.scrollTop > 1) { toTop(d); setTimeout(done, 560); return; } /* keyboard closed: the account popup glides back to its default view, header on top */
           if (d.scrollTop > maxAfter + 1) { glide(d, maxAfter, 650, done); return; }
         } catch (x) {}
         done();
@@ -7427,11 +7429,11 @@ header.top .themesw:not([aria-checked="true"]) { box-shadow: inset 0 1px 0 var(-
     /* leaving a field while the keyboard is up (done, tapping elsewhere): the account popup glides back to its default view, header on top */
     document.addEventListener("focusout", function (e) {
       var d = e.target && e.target.closest ? e.target.closest("#acctDlg") : null;
-      if (!d || !d.open || d.classList.contains("closing") || !root.classList.contains("kbopen") || !window.matchMedia("(max-width: 699px)").matches) return;
+      if (!d || !d.open || d.classList.contains("closing") || !window.matchMedia("(max-width: 699px)").matches) return;
       setTimeout(function () {
         var a = document.activeElement;
         if (d.classList.contains("closing") || (a && d.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && fieldKbd(a))) return;
-        if (d.scrollTop > 1) glide(d, 0, 520);
+        if (d.scrollTop > 1) toTop(d);
       }, 140);
     });
     /* tapped away without a keyboard coming up (hardware keyboard, picker): undo the early preparation */
