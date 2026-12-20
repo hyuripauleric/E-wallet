@@ -1328,8 +1328,8 @@ header.top .pills { flex: 1 1 100%; margin-top: 0; }
 
 /* account popup on a phone: sits on top of the keyboard and shrinks to fit above it, in step with the keyboard */
 @media (max-width: 699px) {
-  #acctDlg { translate: 0 0; bottom: var(--acb, 0px); transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1), padding-bottom .3s ease; }
-  #acctDlg.kbx { bottom: calc(var(--acb, 0px) - 120px); max-height: calc(var(--acv, 100dvh) + 120px - env(safe-area-inset-top, 0px) - 12px); padding-bottom: 136px; scroll-padding-bottom: 136px; transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1); }
+  #acctDlg { translate: 0 0; bottom: var(--acb, 0px); box-shadow: inset 0 1px 0 var(--edge), 0 -10px 30px -14px rgba(0, 0, 0, 0.55), 0 0 0 0 color-mix(in srgb, var(--surface) 98%, #fff); transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1), padding-bottom .3s ease, box-shadow .3s cubic-bezier(.32, .72, 0, 1); }
+  #acctDlg.kbx { bottom: calc(var(--acb, 0px) - 120px); max-height: calc(var(--acv, 100dvh) + 120px - env(safe-area-inset-top, 0px) - 12px); padding-bottom: 136px; scroll-padding-bottom: 136px; box-shadow: inset 0 1px 0 var(--edge), 0 -10px 30px -14px rgba(0, 0, 0, 0.55), 0 500px 0 0 color-mix(in srgb, var(--surface) 98%, #fff); transition: bottom .3s cubic-bezier(.32, .72, 0, 1), max-height .3s cubic-bezier(.32, .72, 0, 1), box-shadow .3s cubic-bezier(.32, .72, 0, 1); }
   #acctDlg.closing { transition: none; }
 }
 
